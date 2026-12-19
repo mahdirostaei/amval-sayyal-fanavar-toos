@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سامانه اموال | شرکت سیال فناور طوس</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="logo.png">
+    <!-- کتابخانه‌های رایگان اسکن و تولید بارکد -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a237e;
+            --accent: #0288d1;
+            --bg: #f4f6f9;
+            --card: #ffffff;
+        }
+        * { box-sizing: border-box; font-family: Tahoma, 'Vazirmatn', sans-serif; }
+        body { margin: 0; background: var(--bg); color: #222; }
+
+        /* صفحه خوشامدگویی با لوگو */
+        #splash {
+            position: fixed; inset: 0; background: #fff; z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        #splash img { width: 120px; height: 120px; object-fit: contain; margin-bottom: 16px; }
+        #splash h2 { color: var(--primary); font-size: 18px; margin: 0; }
+
+        header {
+            background: var(--primary); color: #fff; padding: 14px 16px;
+            display: flex; align-items: center; gap: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        header img { width: 42px; height: 42px; background: #fff; border-radius: 50%; padding: 2px; object-fit: contain; }
+        header h1 { font-size: 16px; margin: 0; }
+
+        .tabs { display: flex; background: #fff; border-bottom: 1px solid #ddd; }
+        .tab {
+            flex: 1; padding: 12px; text-align: center; cursor: pointer;
+            font-weight: bold; color: #555; border-bottom: 3px solid transparent;
+        }
+        .tab.active { color: var(--primary); border-bottom-color: var(--accent); background: #f0f7ff; }
+
+        .container { max-width: 900px; margin: 16px auto; padding: 0 12px; }
+        .card {
+            background: var(--card); border-radius: 12px; padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px;
+        }
+
+        .search-box { display: flex; gap: 8px; margin-bottom: 12px; }
+        .search-box input {
+            flex: 1; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px;
+            font-size: 15px; direction: ltr; text-align: center;
+        }
+        button {
+            background: var(--accent); color: #fff; border: none; padding: 10px 16px;
+            border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px;
+        }
+        button.secondary { background: var(--primary); }
+        button:hover { opacity: 0.92; }
+
+        #reader { width: 100%; max-width: 400px; margin: 12px auto; border-radius: 8px; overflow: hidden; }
+        
+        #result img { width: 100%; max-height: 280px; object-fit: contain; border-radius: 8px; background: #fafafa; margin-bottom: 12px; border: 1px solid #eee; }
+        #result h3 { margin: 0 0 8px; color: var(--primary); }
+        .badge { display: inline-block; background: #e3f2fd; color: var(--primary); padding: 4px 10px; border-radius: 20px; font-size: 13px; margin-bottom: 8px; }
+        .not-found { color: #c62828; text-align: center; padding: 12px; }
+
+        /* بخش چاپ برچسب A4 */
+        .print-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+        .print-controls input { width: 80px; padding: 8px; border: 1px solid #ccc; border-radius: 6px; text-align: center; }
+        .a4-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+            background: #fff; padding: 8px;
+        }
+        .label-item {
+            border: 1px solid #bbb; border-radius: 6px; padding: 4px 6px;
+            display: flex; align-items: center; gap: 6px; height: 64px;
+            page-break-inside: avoid; background: #fff;
+        }
+        .label-item img.l-logo { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+        .label-info { flex: 1; text-align: center; overflow: hidden; }
+        .label-title { font-size: 8.5px; font-weight: bold; color: var(--primary); white-space: nowrap; margin-bottom: 1px; }
+        .label-barcode { width: 100%; height: 26px; display: block; margin: 0 auto; }
+        .label-code { font-size: 8.5px; font-weight: bold; color: #000; margin-top: 1px; }
+
+        .hidden { display: none !important; }
+
+        @media print {
+            body { background: #fff; }
+            header, .tabs, .print-controls, #scanSection, #splash { display: none !important; }
+            .container { max-width: 100%; margin: 0; padding: 0; }
+            .card { box-shadow: none; padding: 0; margin: 0; }
+            .a4-grid { gap: 4px; padding: 4px; }
+            @page { size: A4 portrait; margin: 6mm; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- صفحه ورود با لوگوی شرکت -->
+    <div id="splash">
+        <img src="logo.png" alt="لوگوی شرکت سیال فناور طوس" onerror="this.style.display='none'">
+        <h2>شرکت سیال فناور طوس</h2>
+        <p style="font-size:13px; color:#666; margin-top:6px;">سامانه مدیریت و اسکن اموال</p>
+    </div>
+
+    <header>
+        <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+        <h1>سامانه اموال | شرکت سیال فناور طوس</h1>
+    </header>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('scan')">اسکن و جستجوی اموال</div>
+        <div class="tab" onclick="switchTab('print')">چاپ برچسب‌های A4</div>
+    </div>
+
+    <!-- بخش اسکن و جستجو -->
+    <div id="scanSection" class="container">
+        <div class="card">
+            <div class="search-box">
+                <input type="text" id="assetInput" placeholder="مثلاً: 1405-01" onkeydown="if(event.key==='Enter') searchAsset()">
+                <button onclick="searchAsset()">جستجو</button>
+            </div>
+            <div style="text-align:center;">
+                <button class="secondary" id="scanBtn" onclick="toggleScanner()">شروع اسکن بارکد با دوربین</button>
+            </div>
+            <div id="reader"></div>
+        </div>
+
+        <div id="result" class="card hidden"></div>
+    </div>
+
+    <!-- بخش چاپ برچسب A4 -->
+    <div id="printSection" class="container hidden">
+        <div class="card print-controls">
+            <label>سال:</label>
+            <input type="number" id="yearInput" value="1405">
+            <label>از شماره:</label>
+            <input type="number" id="startNum" value="1" min="1">
+            <label>تا شماره:</label>
+            <input type="number" id="endNum" value="64" min="1">
+            <button onclick="generateLabels()">تولید برچسب‌ها</button>
+            <button class="secondary" onclick="window.print()">پرینت صفحه A4</button>
+        </div>
+        <div class="card">
+            <div id="labelsGrid" class="a4-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        let assetsDB = {};
+        let html5QrcodeScanner = null;
+        let isScanning = false;
+
+        // مخفی کردن صفحه خوشامدگویی پس از 1.2 ثانیه
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splash = document.getElementById('splash');
+                splash.style.opacity = '0';
+                setTimeout(() => splash.remove(), 500);
+            }, 1200);
+            loadDatabase();
+            generateLabels();
+        });
+
+        // بارگذاری فایل data.json از مخزن گیت‌هاب
+        async function loadDatabase() {
+            try {
+                const res = await fetch('data.json?t=' + Date.now());
+                assetsDB = await res.json();
+            } catch (e) {
+                console.warn('فایل data.json پیدا نشد یا هنوز ساخته نشده است.');
+            }
+        }
+
+        // تبدیل اعداد انگلیسی به فارسی برای نمایش روی برچسب
+        function toPersianDigits(str) {
+            const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+            return String(str).replace(/\d/g, d => persianDigits[d]);
+        }
+
+        // تبدیل اعداد فارسی به انگلیسی برای جستجوی دقیق
+        function toEnglishDigits(str) {
+            return String(str)
+                .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+                .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            if (tab === 'scan') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('scanSection').classList.remove('hidden');
+                document.getElementById('printSection').classList.add('hidden');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('scanSection').classList.add('hidden');
+                document.getElementById('printSection').classList.remove('hidden');
+                if (isScanning) toggleScanner();
+            }
+        }
+
+        function searchAsset(codeOverride) {
+            const raw = codeOverride || document.getElementById('assetInput').value.trim();
+            const code = toEnglishDigits(raw);
+            document.getElementById('assetInput').value = code;
+
+            const resBox = document.getElementById('result');
+            resBox.classList.remove('hidden');
+
+            const item = assetsDB[code];
+            if (!item) {
+                resBox.innerHTML = `<div class="not-found">موردی با شماره اموال <b>${toPersianDigits(code)}</b> در لیست ثبت نشده است.</div>`;
+                return;
+            }
+
+            const imgHtml = item.image
+                ? `<img src="${item.image}" alt="${item.name}" onerror="this.style.display='none'">`
+                : '';
+
+            resBox.innerHTML = `
+                ${imgHtml}
+                <span class="badge">شماره اموال: ${toPersianDigits(code)}</span>
+                <h3>${item.name}</h3>
+                ${item.department ? `<p><b>واحد/محل استقرار:</b> ${item.department}</p>` : ''}
+                ${item.description ? `<p style="color:#555; font-size:14px;">${item.description}</p>` : ''}
+            `;
+        }
+
+        function toggleScanner() {
+            const btn = document.getElementById('scanBtn');
+            if (!isScanning) {
+                html5QrcodeScanner = new Html5Qrcode("reader");
+                html5QrcodeScanner.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 250, height: 120 } },
+                    (decodedText) => {
+                        searchAsset(decodedText);
+                        toggleScanner(); // پس از اسکن موفق دوربین متوقف می‌شود
+                    },
+                    () => {}
+                ).then(() => {
+                    isScanning = true;
+                    btn.textContent = 'توقف دوربین';
+                    btn.style.background = '#c62828';
+                }).catch(err => {
+                    alert('دسترسی به دوربین ممکن نشد. مطمئن شوید سایت با https باز شده است.');
+                });
+            } else {
+                html5QrcodeScanner.stop().then(() => {
+                    isScanning = false;
+                    btn.textContent = 'شروع اسکن بارکد با دوربین';
+                    btn.style.background = '';
+                });
+            }
+        }
+
+        // تولید برچسب‌های واقعی Code 128 برای چاپ A4
+        function generateLabels() {
+            const year = document.getElementById('yearInput').value || '1405';
+            const start = parseInt(document.getElementById('startNum').value) || 1;
+            const end = parseInt(document.getElementById('endNum').value) || 64;
+            const grid = document.getElementById('labelsGrid');
+            grid.innerHTML = '';
+
+            for (let i = start; i <= end; i++) {
+                const numStr = String(i).padStart(2, '0');
+                const codeEn = `${year}-${numStr}`;
+                const codeFa = `${toPersianDigits(year)}-${toPersianDigits(numStr)}`;
+
+                const div = document.createElement('div');
+                div.className = 'label-item';
+                div.innerHTML = `
+                    <img class="l-logo" src="logo.png" alt="logo">
+                    <div class="label-info">
+                        <div class="label-title">شرکت سیال فناور طوس</div>
+                        <svg class="label-barcode" id="bc-${i}"></svg>
+                        <div class="label-code">شماره اموال: ${codeFa}</div>
+                    </div>
+                `;
+                grid.appendChild(div);
+
+                JsBarcode(`#bc-${i}`, codeEn, {
+                    format: "CODE128",
+                    displayValue: false,
+                    height: 36,
+                    width: 1.5,
+                    margin: 0
+                });
+            }
+        }
+    </script>
+</body>
+</html>
